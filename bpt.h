@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <algorithm>
 
 const int MAX_KEYS = 100;  // Maximum keys per node
 
@@ -32,7 +33,6 @@ private:
     };
 
     std::shared_ptr<Node> root;
-    std::map<std::string, std::set<int>> data;  // In-memory storage for simplicity
 
     void insert_recursive(std::shared_ptr<Node> node, const std::string& key, int value,
                           std::string& split_key, int& split_value, std::shared_ptr<Node>& split_node);
@@ -40,6 +40,8 @@ private:
                          const std::string& new_key, int new_value,
                          std::string& split_key, int& split_value, std::shared_ptr<Node>& split_node);
     std::shared_ptr<Node> find_leaf(std::shared_ptr<Node> node, const std::string& key);
+    bool search_in_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value);
+    void remove_from_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value);
 
 public:
     BPTree();

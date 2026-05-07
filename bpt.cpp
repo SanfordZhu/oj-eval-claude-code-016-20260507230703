@@ -10,10 +10,19 @@ BPTree::~BPTree() {
     // Smart pointers will handle cleanup
 }
 
+bool BPTree::search_in_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value) {
+    for (int i = 0; i < leaf->key_count; i++) {
+        if (leaf->keys[i] == key && leaf->values[i] == value) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void BPTree::insert(const std::string& key, int value) {
-    // Check if key-value pair already exists
-    auto it = data.find(key);
-    if (it != data.end() && it->second.count(value) > 0) {
+    // First check if the key-value pair already exists
+    std::shared_ptr<Node> leaf = find_leaf(root, key);
+    if (leaf && search_in_leaf(leaf, key, value)) {
         return;  // Duplicate, don't insert
     }
 
@@ -38,9 +47,6 @@ void BPTree::insert(const std::string& key, int value) {
         new_root->key_count = 1;
         root = new_root;
     }
-
-    // Also update the in-memory map
-    data[key].insert(value);
 }
 
 void BPTree::insert_recursive(std::shared_ptr<Node> node, const std::string& key, int value,
@@ -155,21 +161,70 @@ void BPTree::split_node_impl(std::shared_ptr<Node> node, const std::string& key,
 std::vector<int> BPTree::find(const std::string& key) {
     std::vector<int> result;
 
-    auto it = data.find(key);
-    if (it != data.end()) {
-        result.assign(it->second.begin(), it->second.end());
-        std::sort(result.begin(), result.end());
+    std::shared_ptr<Node> leaf = find_leaf(root, key);
+
+    // Search in current leaf and following leaves (for duplicates)
+    while (leaf) {
+        for (int i = 0; i < leaf->key_count; i++) {
+            if (leaf->keys[i] == key) {
+                result.push_back(leaf->values[i]);
+            } else if (leaf->keys[i] > key) {
+                // No more matching keys
+                std::sort(result.begin(), result.end());
+                return result;
+            }
+        }
+        leaf = leaf->next_leaf;
     }
 
+    std::sort(result.begin(), result.end());
     return result;
 }
 
-void BPTree::remove(const std::string& key, int value) {
-    auto it = data.find(key);
-    if (it != data.end()) {
-        it->second.erase(value);
-        if (it->second.empty()) {
-            data.erase(it);
+std::shared_ptr<BPTree::Node> BPTree::find_leaf(std::shared_ptr<Node> node, const std::string& key) {
+    if (!node) return nullptr;
+
+    while (!node->is_leaf) {
+        // Find child to follow
+        int i = 0;
+        while (i < node->key_count && key >= node->keys[i]) {
+            i++;
+        }
+        node = node->children[i];
+        if (!node) return nullptr;
+    }
+
+    return node;
+}
+
+void BPTree::remove_from_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value) {
+    int idx = -1;
+    for (int i = 0; i < leaf->key_count; i++) {
+        if (leaf->keys[i] == key && leaf->values[i] == value) {
+            idx = i;
+            break;
         }
     }
+
+    if (idx == -1) return;  // Not found
+
+    // Remove from leaf
+    for (int i = idx; i < leaf->key_count - 1; i++) {
+        leaf->keys[i] = leaf->keys[i + 1];
+        leaf->values[i] = leaf->values[i + 1];
+    }
+    leaf->key_count--;
+}
+
+void BPTree::remove(const std::string& key, int value) {
+    if (!root) return;
+
+    // Find the leaf node containing the key-value pair
+    std::shared_ptr<Node> leaf = find_leaf(root, key);
+    if (!leaf) return;
+
+    remove_from_leaf(leaf, key, value);
+
+    // Note: In a complete B+ tree implementation, we would need to handle
+    // underflow and rebalancing here. For now, we'll keep it simple.
 }
