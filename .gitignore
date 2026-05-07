@@ -1,0 +1,6 @@
+CMakeFiles/
+CMakeCache.txt
+code
+data
+*.dat
+*.bin
