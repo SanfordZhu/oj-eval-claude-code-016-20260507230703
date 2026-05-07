@@ -20,7 +20,6 @@ private:
         std::string keys[MAX_KEYS];
         int values[MAX_KEYS];  // For leaf nodes
         std::shared_ptr<Node> children[MAX_KEYS + 1];  // For internal nodes
-        std::weak_ptr<Node> parent;
         std::shared_ptr<Node> next_leaf;  // For leaf nodes (linked list)
 
         Node() : is_leaf(true), key_count(0) {
@@ -34,13 +33,10 @@ private:
 
     std::shared_ptr<Node> root;
 
-    void insert_recursive(std::shared_ptr<Node> node, const std::string& key, int value,
-                          std::string& split_key, int& split_value, std::shared_ptr<Node>& split_node);
-    void split_node_impl(std::shared_ptr<Node> node, const std::string& key, int value,
-                         const std::string& new_key, int new_value,
-                         std::string& split_key, int& split_value, std::shared_ptr<Node>& split_node);
-    std::shared_ptr<Node> find_leaf(std::shared_ptr<Node> node, const std::string& key);
-    bool search_in_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value);
+    void insert_in_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value);
+    void insert_in_parent(std::shared_ptr<Node> left, const std::string& key, std::shared_ptr<Node> right);
+    std::shared_ptr<Node> find_leaf_for_key(const std::string& key);
+    bool leaf_contains(std::shared_ptr<Node> leaf, const std::string& key, int value);
     void remove_from_leaf(std::shared_ptr<Node> leaf, const std::string& key, int value);
 
 public:
